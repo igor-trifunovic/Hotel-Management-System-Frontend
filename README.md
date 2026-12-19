@@ -1,8 +1,8 @@
-# BookIT — Hotel Booking Frontend
+# Hotel Management System — Frontend
 
-[![CI](https://github.com/igor-trifunovic/Hotel-Booking-Frontend/actions/workflows/ci.yml/badge.svg)](https://github.com/igor-trifunovic/Hotel-Booking-Frontend/actions/workflows/ci.yml)
+[![CI](https://github.com/igor-trifunovic/Hotel-Management-System-Frontend/actions/workflows/ci.yml/badge.svg)](https://github.com/igor-trifunovic/Hotel-Management-System-Frontend/actions/workflows/ci.yml)
 
-A React single-page app for searching hotels, checking room availability across a
+A React single-page app for hotel management, searching hotels, checking room availability across a
 date range, and booking rooms. This repository contains **only the frontend** — it
 talks to a separate Spring Boot REST API over JSON.
 

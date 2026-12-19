@@ -13,7 +13,7 @@ function Navbar() {
   return (
     <nav className="navbar">
       <div className="navbar-logo">
-        <Link to="/">BookIT</Link>
+        <Link to="/">Hotel Management System</Link>
       </div>
 
       <div className="navbar-links">

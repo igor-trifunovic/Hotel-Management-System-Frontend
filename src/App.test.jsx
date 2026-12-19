@@ -18,7 +18,7 @@ afterEach(() => {
 test('renders the home page with the search form', async () => {
   render(<App />);
 
-  expect(screen.getByRole('link', { name: 'BookIT' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Hotel Management System' })).toBeInTheDocument();
   expect(await screen.findByText('Find Your Perfect Stay')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument();
 });
