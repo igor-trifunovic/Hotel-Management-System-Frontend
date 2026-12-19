@@ -4,7 +4,7 @@
 
 A React single-page app for hotel management, searching hotels, checking room availability across a
 date range, and booking rooms. This repository contains **only the frontend** — it
-talks to a separate Spring Boot REST API over JSON.
+talks to the [Hotel Management System backend](https://github.com/igor-trifunovic/Hotel-Management-System-Backend) over JSON.
 
 Built as a learning and portfolio project.
 
@@ -20,7 +20,7 @@ the guest, room, dates, total and status. Enter the hotel ID to load its list,
 then use **Previous** and **Next** to change pages.
 
 This workflow uses the staff inventory and booking endpoints from HMS-04 through
-HMS-06. An account's hotel assignments are managed in the backend.
+HMS-11. An account's hotel assignments are managed in the backend.
 
 ## Features
 
@@ -42,7 +42,7 @@ HMS-06. An account's hotel assignments are managed in the backend.
 | Routing | React Router 7 |
 | Build | Vite 8 |
 | Tests | Vitest + React Testing Library (jsdom) |
-| Linting | ESLint 10 (flat config) |
+| Linting | ESLint 9 (flat config) |
 | Styling | Plain CSS |
 | Backend | Spring Boot REST API (separate repository) |
 
@@ -52,15 +52,15 @@ Every HTTP call goes through one wrapper, so response checking, auth headers and
 request cancellation live in a single place instead of being repeated per component:
 
 ```
-token.js → api.js → AuthService · HotelService · ReservationService → components
+token.ts → api.ts → AuthService · HotelService · ReservationService · ReceptionService → components
 ```
 
-- **`token.js`** — the only module that touches the stored JWT
-- **`api.js`** — `apiFetch()`: attaches the bearer token when a call needs auth,
+- **`token.ts`** — the only module that touches the stored JWT
+- **`api.ts`** — `apiFetch()`: attaches the bearer token when a call needs auth,
   throws a typed `ApiError` carrying the status and the server's message on non-2xx,
   clears the token and emits `auth:unauthorized` on a 401, and forwards an
   `AbortSignal` so effects can cancel in-flight requests
-- **`*Service.js`** — one module per domain, each a thin set of named endpoint functions
+- **`*Service.js` and `*Service.ts`** — one module per domain, each a thin set of named endpoint functions
 
 ## Getting started
 
@@ -144,10 +144,4 @@ src/
   leaves the user on a page showing a generic error. The listener belongs in an auth
   context, which does not exist yet.
 - **No 404 route.** Unmatched paths render the navbar over an empty page.
-- **Booking does not refresh availability.** After a successful reservation the room
-  still shows as available and its Reserve button stays enabled, so the same room can
-  be booked twice from the UI.
-- **Hotel images are a single bundled placeholder.** Every card shows the same photo;
-  per-hotel images need an `imageUrl` field on the search response.
-- **TypeScript is installed but unused.** No `tsconfig.json` and no `.ts`/`.tsx`
-  files yet — conversion is intended to start with the service modules.
+- **TypeScript migration is in progress.** The API wrapper and reception pages use TypeScript; other pages still use JSX.
