@@ -104,7 +104,7 @@ function Register() {
                 />
                 <button
                   type="button"
-                  className="toggle-password"
+                  className="btn-link input-affix"
                   onClick={() => setShowPassword((v) => !v)}
                 >
                   {showPassword ? "Hide" : "Show"}
@@ -116,7 +116,11 @@ function Register() {
               <p className={isError ? "auth-error" : "auth-success"}>{message}</p>
             )}
 
-            <button type="submit" className="auth-submit-btn" disabled={loading}>
+            <button
+              type="submit"
+              className="btn btn-primary btn-lg btn-block"
+              disabled={loading}
+            >
               {loading ? "Creating account…" : "Create account"}
             </button>
           </form>

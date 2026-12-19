@@ -21,7 +21,10 @@ function Navbar() {
           <>
             <Link to="/">Home</Link>
             <Link to="/reservations">My Reservations</Link>
-            <button onClick={handleLogout}>Logout</button>
+            <Link to="/reception">Reception</Link>
+            <button className="btn btn-primary btn-sm" onClick={handleLogout}>
+              Logout
+            </button>
           </>
         ) : (
           <>

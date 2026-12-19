@@ -53,14 +53,18 @@ function ForgotPassword() {
               <p className="auth-form-subtitle" style={{ marginTop: "12px" }}>
                 Didn't receive it? Check your spam folder or{" "}
                 <button
-                  className="auth-link-btn"
+                  className="btn-link"
                   onClick={() => setSubmitted(false)}
                 >
                   try again
                 </button>
                 .
               </p>
-              <Link to="/login" className="auth-submit-btn" style={{ display: "block", textAlign: "center", marginTop: "24px" }}>
+              <Link
+                to="/login"
+                className="btn btn-primary btn-lg btn-block"
+                style={{ marginTop: "var(--space-6)" }}
+              >
                 Back to login
               </Link>
             </div>
@@ -85,7 +89,11 @@ function ForgotPassword() {
                   />
                 </div>
 
-                <button type="submit" className="auth-submit-btn" disabled={loading}>
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-lg btn-block"
+                  disabled={loading}
+                >
                   {loading ? "Sending…" : "Send reset link"}
                 </button>
               </form>

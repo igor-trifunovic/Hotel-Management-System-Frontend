@@ -77,7 +77,7 @@ function Login() {
                 />
                 <button
                   type="button"
-                  className="toggle-password"
+                  className="btn-link input-affix"
                   onClick={() => setShowPassword((v) => !v)}
                 >
                   {showPassword ? "Hide" : "Show"}
@@ -87,7 +87,11 @@ function Login() {
 
             {error && <p className="auth-error">{error}</p>}
 
-            <button type="submit" className="auth-submit-btn" disabled={loading}>
+            <button
+              type="submit"
+              className="btn btn-primary btn-lg btn-block"
+              disabled={loading}
+            >
               {loading ? "Signing in…" : "Sign in"}
             </button>
 

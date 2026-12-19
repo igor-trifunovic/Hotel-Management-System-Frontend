@@ -4,30 +4,33 @@ import { isAbortError } from "../services/api";
 import { getMyReservations } from "../services/ReservationService";
 
 function Reservations() {
+  const loggedIn = isLoggedIn();
+
   const [reservations, setReservations] = useState([]);
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+
+  const error = loggedIn
+    ? loadError
+    : "You must be logged in to view your reservations.";
 
   useEffect(() => {
-    if (!isLoggedIn()) {
-      setError("You must be logged in to view your reservations.");
-      return;
-    }
+    if (!loggedIn) return;
 
     const controller = new AbortController();
 
     getMyReservations({ signal: controller.signal })
       .then((data) => {
         setReservations(data || []);
-        setError("");
+        setLoadError("");
       })
       .catch((err) => {
         if (isAbortError(err)) return;
         console.error(err);
-        setError("Unable to load reservations.");
+        setLoadError("Unable to load reservations.");
       });
 
     return () => controller.abort();
-  }, []);
+  }, [loggedIn]);
 
   return (
     <div className="page">
@@ -43,15 +46,14 @@ function Reservations() {
         <div className="reservation-list">
           {reservations.map((res) => (
             <div key={res.id} className="reservation-card">
-              <h4>{res.room.hotel.name}</h4>
-              <p>Room No. {res.room.roomNumber}</p>
+              <h4>Room {res.roomNumber}</h4>
               <p>Check-in: <strong>{res.checkInDate}</strong></p>
               <p>Check-out: <strong>{res.checkOutDate}</strong></p>
               <p>Total: <strong>{res.totalPrice} €</strong></p>
               <p>
                 Status:{" "}
-                <span style={{ color: res.reservationStatus === "CANCELLED" ? "red" : "green", fontWeight: "bold" }}>
-                  {res.reservationStatus}
+                <span style={{ color: res.status === "CANCELLED" ? "red" : "green", fontWeight: "bold" }}>
+                  {res.status}
                 </span>
               </p>
             </div>

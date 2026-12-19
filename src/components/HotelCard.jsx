@@ -25,11 +25,19 @@ function HotelCard({ hotel, checkIn, checkOut }) {
 
   return (
     <article className="hotel-card">
-      <img
+      {hotel.imageURL ? (
+        <img
           className="hotel-card-image"
-          alt=""
+          src={hotel.imageURL}
+          alt={hotel.name}
           loading="lazy"
-      />
+        />
+      ) : (
+        /* No photo yet: a tokenised placeholder beats a broken <img>. */
+        <div className="hotel-card-image hotel-card-image-empty" aria-hidden="true">
+          <span>🏨</span>
+        </div>
+      )}
       <div className="hotel-card-main">
         <h3 className="hotel-card-name">{hotel.name}</h3>
         <p className="hotel-card-location">{hotel.location}</p>
@@ -56,11 +64,13 @@ function HotelCard({ hotel, checkIn, checkOut }) {
         )}
 
         {rooms > 0 ? (
-          <Link className="hotel-card-cta" to={detailsUrl}>
+          <Link className="btn btn-primary btn-sm" to={detailsUrl}>
             View rooms
           </Link>
         ) : (
-          <span className="hotel-card-cta hotel-card-cta-disabled">Unavailable</span>
+          <span className="btn btn-muted btn-sm" aria-disabled="true">
+            Unavailable
+          </span>
         )}
       </div>
     </article>

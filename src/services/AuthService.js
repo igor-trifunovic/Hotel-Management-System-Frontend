@@ -1,12 +1,12 @@
 import { apiFetch } from "./api";
-import { getToken, isLoggedIn, removeToken, saveToken } from "./token";
+import {   removeToken, saveToken } from "./token";
 
-export { getToken, isLoggedIn, removeToken, saveToken };
+export {   removeToken, saveToken };
 
 export async function login({ email, password }) {
   const data = await apiFetch("/api/auth/login", { body: { email, password } });
 
-  if (!data || !data.token) {
+  if (!data?.token) {
     throw new Error("Login response did not include a token.");
   }
 
@@ -31,3 +31,5 @@ export function resetPassword({ token, newPassword }) {
 export function logout() {
   removeToken();
 }
+
+export {getToken, isLoggedIn} from "./token";

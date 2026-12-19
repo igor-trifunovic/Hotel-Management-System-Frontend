@@ -23,7 +23,11 @@ function ResetPassword() {
             <p className="auth-form-subtitle">
               This password reset link is missing or invalid.
             </p>
-            <Link to="/forgot-password" className="auth-submit-btn" style={{ display: "block", textAlign: "center", marginTop: "24px" }}>
+            <Link
+              to="/forgot-password"
+              className="btn btn-primary btn-lg btn-block"
+              style={{ marginTop: "var(--space-6)" }}
+            >
               Request a new link
             </Link>
           </div>
@@ -91,7 +95,11 @@ function ResetPassword() {
                 Your password has been changed successfully. Redirecting you to
                 the login page…
               </p>
-              <Link to="/login" className="auth-submit-btn" style={{ display: "block", textAlign: "center", marginTop: "24px" }}>
+              <Link
+                to="/login"
+                className="btn btn-primary btn-lg btn-block"
+                style={{ marginTop: "var(--space-6)" }}
+              >
                 Go to login
               </Link>
             </div>
@@ -107,7 +115,7 @@ function ResetPassword() {
               <form className="auth-form" onSubmit={handleSubmit}>
                 <div className="form-group">
                   <label htmlFor="newPassword">New password</label>
-                  <div className="password-input-wrapper">
+                  <div className="input-wrapper">
                     <input
                       id="newPassword"
                       type={showPassword ? "text" : "password"}
@@ -118,7 +126,7 @@ function ResetPassword() {
                     />
                     <button
                       type="button"
-                      className="password-toggle"
+                      className="btn-link input-affix"
                       onClick={() => setShowPassword(!showPassword)}
                       tabIndex={-1}
                     >
@@ -139,7 +147,11 @@ function ResetPassword() {
                   />
                 </div>
 
-                <button type="submit" className="auth-submit-btn" disabled={loading}>
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-lg btn-block"
+                  disabled={loading}
+                >
                   {loading ? "Updating…" : "Set new password"}
                 </button>
               </form>

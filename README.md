@@ -1,70 +1,153 @@
-# Getting Started with Create React App
+# BookIT — Hotel Booking Frontend
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+[![CI](https://github.com/igor-trifunovic/Hotel-Booking-Frontend/actions/workflows/ci.yml/badge.svg)](https://github.com/igor-trifunovic/Hotel-Booking-Frontend/actions/workflows/ci.yml)
 
-## Available Scripts
+A React single-page app for searching hotels, checking room availability across a
+date range, and booking rooms. This repository contains **only the frontend** — it
+talks to a separate Spring Boot REST API over JSON.
 
-In the project directory, you can run:
+Built as a learning and portfolio project.
 
-### `npm start`
+## Reception workflow
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+Sign in with an account assigned to the hotel and open **Reception**. Enter the
+hotel ID and stay dates, select an available room, then enter an existing guest
+ID and book the room. A booking conflict removes the affected room from the
+current results. Run the availability check again to refresh the list.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+Open **Hotel reservations** from Reception to view a hotel's bookings, including
+the guest, room, dates, total and status. Enter the hotel ID to load its list,
+then use **Previous** and **Next** to change pages.
 
-### `npm test`
+This workflow uses the staff inventory and booking endpoints from HMS-04 through
+HMS-06. An account's hotel assignments are managed in the backend.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Features
 
-### `npm run build`
+- **Hotel search** — by hotel name or city, with debounced autocomplete suggestions
+- **Date-aware availability** — search results and room listings are filtered by the
+  selected check-in/check-out dates, and each room shows whether it is free for them
+- **Result cards** — nightly price, nights and trip total, and an availability badge
+  that warns when only a few rooms are left
+- **Reservations** — signed-in users can book a room and review their bookings
+- **Authentication** — registration, login, and a complete password-reset flow
+  (request link → set new password), using a JWT held client-side
+- **Protected routes** — `/reservations` redirects to login without a token
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Tech stack
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+| Area | Choice |
+|---|---|
+| UI | React 19 |
+| Routing | React Router 7 |
+| Build | Vite 8 |
+| Tests | Vitest + React Testing Library (jsdom) |
+| Linting | ESLint 10 (flat config) |
+| Styling | Plain CSS |
+| Backend | Spring Boot REST API (separate repository) |
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## Architecture
 
-### `npm run eject`
+Every HTTP call goes through one wrapper, so response checking, auth headers and
+request cancellation live in a single place instead of being repeated per component:
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+```
+token.js → api.js → AuthService · HotelService · ReservationService → components
+```
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+- **`token.js`** — the only module that touches the stored JWT
+- **`api.js`** — `apiFetch()`: attaches the bearer token when a call needs auth,
+  throws a typed `ApiError` carrying the status and the server's message on non-2xx,
+  clears the token and emits `auth:unauthorized` on a 401, and forwards an
+  `AbortSignal` so effects can cancel in-flight requests
+- **`*Service.js`** — one module per domain, each a thin set of named endpoint functions
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+## Getting started
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+### Prerequisites
 
-## Learn More
+- Node.js `^20.19.0` or `>=22.12.0` (required by Vite 8)
+- The backend API running and reachable (defaults to `http://localhost:8080`)
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+### Install and run
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+```bash
+npm install
+npm run dev
+```
 
-### Code Splitting
+The dev server serves on <http://localhost:3000>. The port is pinned in
+`vite.config.js` rather than using Vite's default 5173, so that the backend's CORS
+configuration does not need to change.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+### Configuration
 
-### Analyzing the Bundle Size
+The API base URL is read from `VITE_API_URL`, falling back to
+`http://localhost:8080` when unset:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+```bash
+cp .env.example .env.local
+```
 
-### Making a Progressive Web App
+Only variables prefixed `VITE_` are exposed to the client.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+## Scripts
 
-### Advanced Configuration
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Development server with hot module replacement |
+| `npm run build` | Production bundle into `dist/` |
+| `npm run preview` | Serve the built bundle locally |
+| `npm run lint` | Lint with ESLint |
+| `npm run lint:fix` | Lint and apply autofixes |
+| `npm run typecheck` | Type-check without emitting output |
+| `npm test` | Vitest in watch mode |
+| `npm run test:run` | Vitest once, for CI |
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+## API endpoints consumed
 
-### Deployment
+| Method | Endpoint | Auth |
+|---|---|---|
+| `GET` | `/api/hotels` | — |
+| `GET` | `/api/hotels/{id}` | — |
+| `GET` | `/api/hotels/suggestions?query=` | — |
+| `GET` | `/api/search?query=&checkIn=&checkOut=` | — |
+| `GET` | `/api/rooms?hotelId=` | — |
+| `GET` | `/api/availability?hotelId=&checkIn=&checkOut=` | — |
+| `POST` | `/api/auth/register` | — |
+| `POST` | `/api/auth/login` | — |
+| `POST` | `/api/auth/forgot-password` | — |
+| `POST` | `/api/auth/reset-password` | — |
+| `GET` | `/api/reservations/me` | Bearer |
+| `POST` | `/api/reservations` | Bearer |
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+## Project structure
 
-### `npm run build` fails to minify
+```
+index.html           Vite entry document
+vite.config.js       Build, dev server and Vitest config
+eslint.config.js     Lint rules (flat config)
+src/
+├── main.jsx         React root
+├── App.jsx          Route definitions
+├── components/      Navbar, SearchForm, HotelCard
+├── pages/           One component per route
+├── services/        API wrapper and per-domain endpoint modules
+├── utils/           Currency and date-range formatting
+└── assets/          Bundled images
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+## Known limitations
+
+- **A 401 does not redirect.** `apiFetch` clears the stored token and dispatches an
+  `auth:unauthorized` event, but nothing listens for it yet, so an expired token
+  leaves the user on a page showing a generic error. The listener belongs in an auth
+  context, which does not exist yet.
+- **No 404 route.** Unmatched paths render the navbar over an empty page.
+- **Booking does not refresh availability.** After a successful reservation the room
+  still shows as available and its Reserve button stays enabled, so the same room can
+  be booked twice from the UI.
+- **Hotel images are a single bundled placeholder.** Every card shows the same photo;
+  per-hotel images need an `imageUrl` field on the search response.
+- **TypeScript is installed but unused.** No `tsconfig.json` and no `.ts`/`.tsx`
+  files yet — conversion is intended to start with the service modules.

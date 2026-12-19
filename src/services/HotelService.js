@@ -1,7 +1,8 @@
 import { apiFetch } from "./api";
 
-export function getHotels({ signal } = {}) {
-  return apiFetch("/api/hotels", { signal });
+export async function getHotels({ signal } = {}) {
+  const page = await apiFetch("/api/hotels", { signal });
+  return page?.content ?? [];
 }
 
 export function getHotel(hotelId, { signal } = {}) {
