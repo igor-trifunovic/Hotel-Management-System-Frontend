@@ -1,11 +1,32 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { isLoggedIn } from "../services/AuthService";
-import { isAbortError } from "../services/api";
+import { ApiError, isAbortError } from "../services/api";
 import { getAvailability, getHotel, getRooms } from "../services/HotelService";
 import { createReservation } from "../services/ReservationService";
-import { countNights, formatEuro } from "../utils/format";
+import { countNights, formatEuro, todayISO } from "../utils/format";
+import { hotelImage } from "../utils/hotelImage";
 import { useToast } from "../components/toast-context";
+
+const roomTypeLabels = {
+  SINGLE_BED: "Single-bed room",
+  DOUBLE_BED: "Double-bed room",
+};
+
+function groupRoomOffers(rooms) {
+  const offers = new Map();
+  for (const room of rooms) {
+    // Rooms sharing a type and nightly price form one currently bookable offer.
+    const key = `${room.roomType}:${room.price}`;
+    const existing = offers.get(key);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      offers.set(key, { ...room, key, count: 1 });
+    }
+  }
+  return [...offers.values()].sort((first, second) => first.price - second.price);
+}
 
 function HotelDetails() {
   const { hotelId } = useParams();
@@ -14,198 +35,161 @@ function HotelDetails() {
 
   const checkIn = searchParams.get("checkIn");
   const checkOut = searchParams.get("checkOut");
-
-  const [hotel, setHotel] = useState(null);
-  const [rooms, setRooms] = useState([]);
-  const [availability, setAvailability] = useState({ key: null, roomIds: [] });
-  const [reservingRoomId, setReservingRoomId] = useState(null);
-  // Bumped after a successful booking so availability is re-fetched.
-  const [refreshToken, setRefreshToken] = useState(0);
-
   const hasDates = Boolean(checkIn && checkOut);
   const nights = hasDates ? countNights(checkIn, checkOut) : 0;
-  const availabilityKey = hasDates
-    ? `${hotelId}|${checkIn}|${checkOut}|${refreshToken}`
-    : null;
+  const validDates = hasDates && checkIn >= todayISO() && nights > 0;
+  const invalidDates = Boolean(checkIn || checkOut) && !validDates;
 
-  const availabilityLoading = hasDates && availability.key !== availabilityKey;
-  const availableRoomIds =
-    availability.key === availabilityKey ? availability.roomIds : [];
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    getHotel(hotelId, { signal: controller.signal })
-      .then(data => setHotel(data))
-      .catch(err => {
-        if (isAbortError(err)) return;
-        console.error("Failed to load hotel:", err);
-      });
-
-    return () => controller.abort();
-  }, [hotelId])
+  const [hotelResult, setHotelResult] = useState(null);
+  const [roomResult, setRoomResult] = useState(null);
+  const [reservingOffer, setReservingOffer] = useState(null);
+  const [refreshToken, setRefreshToken] = useState(0);
+  const hotel = hotelResult?.id === hotelId ? hotelResult.hotel : null;
+  const hotelError = hotelResult?.id === hotelId && hotelResult.error;
+  const requestKey = JSON.stringify([hotelId, checkIn, checkOut, refreshToken]);
+  const current = roomResult?.key === requestKey ? roomResult : null;
+  const offers = current?.offers ?? [];
 
   useEffect(() => {
     const controller = new AbortController();
-
-    getRooms(hotelId, { signal: controller.signal })
-      .then(data => setRooms(data || []))
-      .catch(err => {
-        if (isAbortError(err)) return;
-        console.error("Failed to load rooms:", err);
-      });
-
+    getHotel(hotelId, { signal: controller.signal }).then(data => {
+      if (!controller.signal.aborted) setHotelResult({ id: hotelId, hotel: data });
+    }).catch(error => {
+      if (!isAbortError(error) && !controller.signal.aborted) {
+        setHotelResult({ id: hotelId, error: "Could not load this hotel." });
+      }
+    });
     return () => controller.abort();
-  }, [hotelId])
+  }, [hotelId]);
 
   useEffect(() => {
-    if (!availabilityKey) return;
-
+    if (invalidDates) return;
     const controller = new AbortController();
+    const options = { signal: controller.signal };
+    const request = validDates
+      ? getAvailability({ hotelId, checkIn, checkOut }, options)
+      : getRooms(hotelId, options).then(rooms => rooms.map(room => ({
+        roomId: room.id, roomType: room.roomType, price: room.roomPrice,
+      })));
 
-    getAvailability({ hotelId, checkIn, checkOut }, { signal: controller.signal })
-      .then(data =>
-        setAvailability({
-          key: availabilityKey,
-          // /api/availability returns roomId; /api/rooms returns id.
-          roomIds: (data || []).map(room => room.roomId),
-        })
-      )
-      .catch(err => {
-        if (isAbortError(err)) return;
-        console.error("Availability error:", err);
-        setAvailability({ key: availabilityKey, roomIds: [] });
-      });
-
+    request.then(rooms => {
+      if (!controller.signal.aborted) {
+        setRoomResult({ key: requestKey, offers: groupRoomOffers(rooms) });
+      }
+    }).catch(error => {
+      if (!isAbortError(error) && !controller.signal.aborted) {
+        setRoomResult({ key: requestKey, error: validDates
+          ? "Could not check room availability. Please try again."
+          : "Could not load room types. Please try again." });
+      }
+    });
     return () => controller.abort();
-  }, [availabilityKey, hotelId, checkIn, checkOut])
+  }, [hotelId, checkIn, checkOut, validDates, invalidDates, requestKey]);
 
-  function handleReserve(roomId) {
+  function handleReserve(offer) {
     if (!isLoggedIn()) {
       toast.error("You need to be signed in to reserve a room.");
       return;
     }
+    if (!validDates || reservingOffer) return;
 
-    setReservingRoomId(roomId);
-
-    createReservation({ roomId, checkInDate: checkIn, checkOutDate: checkOut })
+    setReservingOffer(offer.key);
+    createReservation({ roomId: offer.roomId, checkInDate: checkIn, checkOutDate: checkOut })
       .then(() => {
         toast.success("Room reserved. You can see it under My Reservations.");
-        // Re-check availability so the room cannot be booked twice.
         setRefreshToken(token => token + 1);
       })
-      .catch(err => toast.error(err.message || "The reservation could not be completed."))
-      .finally(() => setReservingRoomId(null));
+      .catch(error => {
+        if (error instanceof ApiError && error.status === 409) {
+          toast.error("That room was just booked. Please review the updated availability.");
+          setRefreshToken(token => token + 1);
+        } else {
+          toast.error(error.message || "The reservation could not be completed.");
+        }
+      })
+      .finally(() => setReservingOffer(null));
   }
 
-  if (!hotel) {
-    return <p className="empty-state">Loading hotel…</p>;
+  if (hotelError) return <p className="empty-state" role="alert">{hotelError}</p>;
+  if (!hotel) return <p className="empty-state" role="status">Loading hotel…</p>;
+
+  const image = hotelImage(hotel);
+  const search = new URLSearchParams({ hotelId });
+  if (validDates) {
+    search.set("checkIn", checkIn);
+    search.set("checkOut", checkOut);
   }
 
   return (
-    <div className="hotel-detail">
+    <main className="hotel-detail">
       <header className="hotel-detail-hero">
-        {hotel.imageURL ? (
-          <img
-            className="hotel-detail-image"
-            src={hotel.imageURL}
-            alt={hotel.name}
-          />
+        {image ? (
+          <img className="hotel-detail-image" src={image} alt={hotel.name}
+            onError={event => { event.currentTarget.hidden = true; }} />
         ) : (
-          <div className="hotel-detail-image hotel-detail-image-empty" aria-hidden="true">
-            <span>🏨</span>
-          </div>
+          <div className="hotel-detail-image hotel-detail-image-empty" aria-hidden="true" />
         )}
-
         <div className="hotel-detail-intro">
           <h1 className="hotel-detail-name">{hotel.name}</h1>
           <p className="hotel-detail-location">{hotel.location}</p>
+          {hotel.description && <p className="hotel-detail-description">{hotel.description}</p>}
 
-          {hotel.description && (
-            <p className="hotel-detail-description">{hotel.description}</p>
-          )}
-
-          {hasDates ? (
+          {validDates && (
             <p className="hotel-detail-stay">
               <strong>{checkIn}</strong> → <strong>{checkOut}</strong>
-              <span className="hotel-detail-nights">
-                {nights} {nights === 1 ? "night" : "nights"}
-              </span>
-            </p>
-          ) : (
-            <p className="hotel-detail-stay">
-              <Link to="/booking" className="btn-link">
-                Pick your dates
-              </Link>{" "}
-              to check availability and prices.
+              <span className="hotel-detail-nights">{nights} {nights === 1 ? "night" : "nights"}</span>
             </p>
           )}
+          <Link to={`/?${search}`} className="btn-link">
+            {validDates ? "Change dates" : "Pick your dates"}
+          </Link>
         </div>
       </header>
 
-      <section className="room-section">
-        <h2 className="room-section-title">
-          Rooms <span className="room-count">{rooms.length}</span>
+      <section className="room-section" aria-labelledby="room-section-title">
+        <h2 className="room-section-title" id="room-section-title">
+          {validDates ? "Available rooms" : "Room types"}
         </h2>
-
-        {rooms.length === 0 ? (
-          <p className="empty-state">No rooms listed for this hotel yet.</p>
-        ) : (
+        {invalidDates && <p role="alert" className="empty-state">Choose valid future stay dates to check availability.</p>}
+        {!invalidDates && !current && <p role="status" className="empty-state">{validDates ? "Checking availability…" : "Loading room types…"}</p>}
+        {current?.error && (
+          <div className="empty-state" role="alert">
+            <p>{current.error}</p>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setRefreshToken(token => token + 1)}>Try again</button>
+          </div>
+        )}
+        {current && !current.error && offers.length === 0 && (
+          <p className="empty-state">{validDates ? "No rooms available for these dates." : "No rooms listed for this hotel yet."}</p>
+        )}
+        {offers.length > 0 && (
           <ul className="room-list">
-            {rooms.map(room => {
-              const isAvailable = availableRoomIds.includes(room.id);
-              const total = nights > 0 ? room.roomPrice * nights : null;
-              const isReserving = reservingRoomId === room.id;
+            {offers.map(offer => (
+              <li key={offer.key} className="room-item">
+                <div className="room-item-main">
+                  <h3 className="room-item-name">{roomTypeLabels[offer.roomType] ?? offer.roomType}</h3>
+                  {validDates && <span className="badge badge-ok">{offer.count} {offer.count === 1 ? "room" : "rooms"} available</span>}
+                  {!validDates && <span className="badge badge-muted">Select dates</span>}
+                </div>
 
-              return (
-                <li key={room.id} className="room-item">
-                  <div className="room-item-main">
-                    <h3 className="room-item-name">Room {room.roomNumber}</h3>
+                <div className="room-item-price">
+                  <span className="room-item-rate">{formatEuro(offer.price)}</span>
+                  <span className="room-item-unit">per night</span>
+                  {validDates && <span className="room-item-total">{formatEuro(offer.price * nights)} total</span>}
+                </div>
 
-                    {hasDates && availabilityLoading && (
-                      <span className="badge badge-muted">Checking availability…</span>
-                    )}
-                    {hasDates && !availabilityLoading && isAvailable && (
-                      <span className="badge badge-ok">Available</span>
-                    )}
-                    {hasDates && !availabilityLoading && !isAvailable && (
-                      <span className="badge badge-muted">Not available</span>
-                    )}
-                    {!hasDates && (
-                      <span className="badge badge-muted">Select dates</span>
-                    )}
-                  </div>
-
-                  <div className="room-item-price">
-                    <span className="room-item-rate">
-                      {formatEuro(room.roomPrice)}
-                    </span>
-                    <span className="room-item-unit">per night</span>
-                    {total !== null && (
-                      <span className="room-item-total">
-                        {formatEuro(total)} total
-                      </span>
-                    )}
-                  </div>
-
+                {validDates && (
                   <div className="room-item-action">
-                    {hasDates && !availabilityLoading && isAvailable && (
-                      <button
-                        className="btn btn-primary"
-                        onClick={() => handleReserve(room.id)}
-                        disabled={isReserving}
-                      >
-                        {isReserving ? "Reserving…" : "Reserve"}
-                      </button>
-                    )}
+                    <button className="btn btn-primary" onClick={() => handleReserve(offer)} disabled={Boolean(reservingOffer)}>
+                      {reservingOffer === offer.key ? "Reserving…" : "Reserve"}
+                    </button>
                   </div>
-                </li>
-              );
-            })}
+                )}
+              </li>
+            ))}
           </ul>
         )}
       </section>
-    </div>
+    </main>
   );
 }
 
