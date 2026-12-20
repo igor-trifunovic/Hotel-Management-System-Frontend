@@ -1,12 +1,29 @@
-# BookIT — Hotel Booking Frontend
+# Hotel Management System — Frontend
 
-A React single-page app for searching hotels, checking room availability across a
-date range, and booking rooms. This repository contains **only the frontend** — it
-talks to a separate Spring Boot REST API over JSON.
+Hotel Management System (HMS) is a hospitality software project designed for small and medium-sized hotels. It connects a public guest booking website with an internal hotel operations portal through a shared backend and database.
 
-Built as a learning and portfolio project.
+The project is developed incrementally as a professional software engineering portfolio and a foundation for a potential multi-tenant SaaS product.
 
-## Features
+## Product vision
+
+| Area | Target workflows |
+|---|---|
+| Guest booking | Hotel discovery, availability by room type and occupancy, rate plans, offers, checkout, reservation management and online check-in |
+| Front desk | Daily arrivals and departures, in-house guests, room calendar, reservations, check-in/check-out and guest folios |
+| Housekeeping | Prioritized cleaning tasks, room readiness and maintenance reporting on mobile devices |
+| Management | Seasonal pricing, promotions, occupancy and revenue reporting, staff administration and audit history |
+
+## Architecture direction
+
+The target architecture is a modular monolith with clear domain boundaries and hotel-scoped access. The guest website and staff portal share the same Spring Boot API and PostgreSQL database. The model will evolve toward multi-tenant isolation, with further infrastructure introduced as operational needs arise.
+
+> Backend: [Hotel-Management-System-Backend](https://github.com/igor-trifunovic/Hotel-Management-System-Backend)
+
+## Development status
+
+The default branch currently provides the guest booking flow. A Vite and TypeScript migration is available on [migrate/vite](https://github.com/igor-trifunovic/Hotel-Management-System-Frontend/tree/migrate/vite). The guest-first homepage and internal operations workspace are being developed in HMS-12 and have yet to be integrated into the default branch.
+
+## Implemented capabilities on the default branch
 
 - **Hotel search** — by hotel name or city, with debounced autocomplete suggestions
 - **Date-aware availability** — search results and room listings are filtered by the
@@ -103,5 +120,5 @@ src/
 ├── pages/          One component per route
 ├── services/       API wrapper and per-domain endpoint modules
 ├── utils/          Currency and date-range formatting
-└── App.js          Route definitions
+└── App.jsx         Route definitions
 ```
