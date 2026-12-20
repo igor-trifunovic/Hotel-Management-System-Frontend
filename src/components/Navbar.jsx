@@ -5,23 +5,22 @@ function Navbar() {
   const navigate = useNavigate();
   const loggedIn = isLoggedIn();
 
-  const handleLogout = () => {
+  function handleLogout() {
     logout();
     navigate("/");
-  };
+  }
 
   return (
-    <nav className="navbar">
+    <nav className="navbar guest-navbar" aria-label="Public navigation">
       <div className="navbar-logo">
-        <Link to="/">BookIT</Link>
+        <Link to="/">Find your stay</Link>
       </div>
-
       <div className="navbar-links">
+        <Link to="/">Book a stay</Link>
         {loggedIn ? (
           <>
-            <Link to="/">Home</Link>
             <Link to="/reservations">My Reservations</Link>
-            <button onClick={handleLogout}>Logout</button>
+            <button className="btn btn-primary btn-sm" onClick={handleLogout}>Logout</button>
           </>
         ) : (
           <>
@@ -29,6 +28,7 @@ function Navbar() {
             <Link to="/register">Register</Link>
           </>
         )}
+        <Link to="/staff">Staff workspace</Link>
       </div>
     </nav>
   );

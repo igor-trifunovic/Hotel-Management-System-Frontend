@@ -12,40 +12,38 @@ function SearchResults() {
   const checkIn = searchParams.get("checkIn");
   const checkOut = searchParams.get("checkOut");
 
-  const [results, setResults] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const paramsMissing = !query || !checkIn || !checkOut;
+  const requestKey = paramsMissing ? null : `${query}|${checkIn}|${checkOut}`;
+
+  const [state, setState] = useState({ key: null, results: [], error: "" });
+
+  const loading = !paramsMissing && state.key !== requestKey;
+  const results = state.key === requestKey ? state.results : [];
+  const error = paramsMissing ? "Missing search parameters." : state.error;
 
   useEffect(() => {
-    if (!query || !checkIn || !checkOut) {
-      setLoading(false);
-      setError("Missing search parameters.");
-      return;
-    }
+    if (!requestKey) return;
 
     const controller = new AbortController();
 
-    setLoading(true);
-    setError("");
-
     searchHotels({ query, checkIn, checkOut }, { signal: controller.signal })
       .then((data) => {
-        setResults(
-          [...(data || [])].sort((a, b) => (a.minPrice || Infinity) - (b.minPrice || Infinity))
-        );
-        setError("");
+        setState({
+          key: requestKey,
+          results: [...(data || [])].sort(
+            (a, b) => (a.minPrice || Infinity) - (b.minPrice || Infinity)
+          ),
+          error: "",
+        });
       })
       .catch((err) => {
         if (isAbortError(err)) return;
         console.error("Search error:", err);
-        setError("Unable to load hotels.");
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        setState({ key: requestKey, results: [], error: "Unable to load hotels." });
       });
 
     return () => controller.abort();
-  }, [query, checkIn, checkOut]);
+  }, [requestKey, query, checkIn, checkOut]);
 
   return (
     <div className="page">

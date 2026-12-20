@@ -24,7 +24,7 @@ function Register() {
 
       setIsError(false);
       setMessage("Account created! Redirecting to login…");
-      setTimeout(() => navigate("/login"), 1200);
+      setTimeout(() => navigate("/login?view=guest"), 1200);
     } catch {
       setIsError(true);
       setMessage("Unable to register. Please try again.");
@@ -40,11 +40,11 @@ function Register() {
         <div className="auth-panel-content">
           <div className="auth-panel-logo">🏨</div>
           <h2>Join us today</h2>
-          <p>Create a free account and start exploring thousands of hotels at the best prices.</p>
+          <p>Create a guest account to book rooms and manage your reservations.</p>
           <ul className="auth-panel-perks">
             <li>✓ Instant booking confirmation</li>
             <li>✓ Manage all reservations in one place</li>
-            <li>✓ Member-only discounts</li>
+            <li>✓ View your booking history</li>
           </ul>
         </div>
       </div>
@@ -55,7 +55,7 @@ function Register() {
           <h1 className="auth-form-title">Create account</h1>
           <p className="auth-form-subtitle">
             Already have an account?{" "}
-            <Link to="/login" className="auth-link">Sign in</Link>
+            <Link to="/login?view=guest" className="auth-link">Sign in</Link>
           </p>
 
           <form className="auth-form" onSubmit={handleRegister}>
@@ -104,7 +104,7 @@ function Register() {
                 />
                 <button
                   type="button"
-                  className="toggle-password"
+                  className="btn-link input-affix"
                   onClick={() => setShowPassword((v) => !v)}
                 >
                   {showPassword ? "Hide" : "Show"}
@@ -116,7 +116,11 @@ function Register() {
               <p className={isError ? "auth-error" : "auth-success"}>{message}</p>
             )}
 
-            <button type="submit" className="auth-submit-btn" disabled={loading}>
+            <button
+              type="submit"
+              className="btn btn-primary btn-lg btn-block"
+              disabled={loading}
+            >
               {loading ? "Creating account…" : "Create account"}
             </button>
           </form>

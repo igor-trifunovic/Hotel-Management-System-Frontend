@@ -1,6 +1,6 @@
 const TOKEN_KEY = "token";
 
-export function saveToken(token) {
+export function saveToken(token: string) {
   localStorage.setItem(TOKEN_KEY, token);
 }
 
