@@ -1,26 +1,18 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { API_BASE_URL, isAbortError } from "../services/api";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { isAbortError } from "../services/api";
 import { getHotels } from "../services/HotelService";
 import { todayISO } from "../utils/format";
+import { hotelImage } from "../utils/hotelImage";
 
-
-function hotelImage(hotel) {
-  if (!hotel?.imageURL) return null;
-  try {
-    const url = new URL(hotel.imageURL, API_BASE_URL);
-    return ["http:", "https:"].includes(url.protocol) ? url.href : null;
-  } catch {
-    return null;
-  }
-}
 
 function HomePage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [hotels, setHotels] = useState([]);
-  const [hotelId, setHotelId] = useState("");
-  const [checkIn, setCheckIn] = useState("");
-  const [checkOut, setCheckOut] = useState("");
+  const [hotelId, setHotelId] = useState(searchParams.get("hotelId") || "");
+  const [checkIn, setCheckIn] = useState(searchParams.get("checkIn") || "");
+  const [checkOut, setCheckOut] = useState(searchParams.get("checkOut") || "");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [dateError, setDateError] = useState("");

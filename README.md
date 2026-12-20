@@ -33,6 +33,12 @@ The default route (`/`) opens the public hotel booking website with property ima
 
 The hotel ID is carried in the workspace links. The backend checks hotel membership on every protected request. The guest homepage allows visitors to select a hotel and check room availability for their stay dates. `/booking` remains an alias. Guest sign-in is at `/login`, and staff sign-in is at `/staff/login`.
 
+## Guest room selection
+
+For a selected hotel and stay date range, the public booking page groups available rooms by the existing room type and exact nightly price. It displays the number of available rooms and the total stay price. A selected offer reserves one physical room through the existing reservation API. If another guest books that room first, the application refreshes availability before the guest can retry.
+
+Custom room categories, occupancy limits and rate plans are planned domain model extensions.
+
 ## Reception workflow
 
 Sign in with an account assigned to the hotel and open **Reception**. Enter the
@@ -50,8 +56,7 @@ HMS-11. An account's hotel assignments are managed in the backend.
 ## Features
 
 - **Hotel search** — by hotel name or city, with debounced autocomplete suggestions
-- **Date-aware availability** — search results and room listings are filtered by the
-  selected check-in/check-out dates, and each room shows whether it is free for them
+- **Date-aware availability** — date-specific room offers come from the availability API.
 - **Result cards** — nightly price, nights and trip total, and an availability badge
   that warns when only a few rooms are left
 - **Reservations** — signed-in users can book a room and review their bookings
