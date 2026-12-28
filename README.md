@@ -2,183 +2,118 @@
 
 [![CI](https://github.com/igor-trifunovic/Hotel-Management-System-Frontend/actions/workflows/ci.yml/badge.svg)](https://github.com/igor-trifunovic/Hotel-Management-System-Frontend/actions/workflows/ci.yml)
 
-Hotel Management System (HMS) is a hospitality software project designed for small and medium-sized hotels. It connects a public guest booking website with an internal hotel operations portal through a shared backend and database.
+HMS is a React application for hotel guests and reception teams. Visitors can compare rooms for a stay and book directly. Staff can check availability, create reservations for existing guests and manage room inventory for their assigned hotel.
 
-The project is developed incrementally as a professional software engineering portfolio and a foundation for a potential multi-tenant SaaS product.
+Both workflows use the same [Spring Boot API and PostgreSQL database](https://github.com/igor-trifunovic/Hotel-Management-System-Backend). The API checks availability again when a guest or receptionist submits a booking.
 
-## Product vision
+[Guest booking](#guest-booking) · [Staff workspace](#staff-workspace) · [Run locally](#run-locally) · [Tests](#tests-and-build)
 
-| Area | Target workflows |
-|---|---|
-| Guest booking | Hotel discovery, availability by room type and occupancy, rate plans, offers, checkout, reservation management and online check-in |
-| Front desk | Daily arrivals and departures, in-house guests, room calendar, reservations, check-in/check-out and guest folios |
-| Housekeeping | Prioritized cleaning tasks, room readiness and maintenance reporting on mobile devices |
-| Management | Seasonal pricing, promotions, occupancy and revenue reporting, staff administration and audit history |
+## Guest booking
 
-## Architecture direction
+1. Open `/` or `/booking`. Choose a hotel, check-in date and check-out date. **Find a room** opens the selected hotel with the dates in the URL.
+2. Compare the available offers. Rooms with the same `roomType` and nightly price share a card. Each card shows the number of available rooms, the nightly rate and the total for the stay.
+3. Sign in to reserve. The application sends a physical `roomId` and the dates to the booking API. If another guest booked that room first, the API returns `409 Conflict` and the page refreshes availability before the guest retries.
+4. Open `/reservations` to view your bookings. The reservations page displays the room, stay dates, total and status.
 
-The target architecture is a modular monolith with clear domain boundaries and hotel-scoped access. The guest website and staff portal share the same Spring Boot API and PostgreSQL database. The model will evolve toward multi-tenant isolation, with further infrastructure introduced as operational needs arise.
+**Example:** if rooms 101 and 102 both have type `DOUBLE_BED` and cost €120 per night, the guest sees one offer with two rooms available. A three-night stay costs €360. Booking the offer reserves one room. A third double room at €145 appears as a separate offer.
 
-> Backend: [Hotel-Management-System-Backend](https://github.com/igor-trifunovic/Hotel-Management-System-Backend)
+### Public routes
 
-## Hotel operations workspace
+| Route | Purpose |
+| --- | --- |
+| `/` and `/booking` | Public homepage with hotel selection, property photos and stay dates |
+| `/search` | Search results by hotel name or location and dates |
+| `/hotels/:hotelId` | Property details and room offers. Without dates the page shows room types and prompts for dates. |
+| `/login` and `/register` | Guest sign-in and account creation |
+| `/forgot-password` and `/reset-password` | Request an email link and set a new password |
+| `/reservations` | Signed-in guest's reservation history |
 
-The default route (`/`) opens the public hotel booking website with property imagery, hotel selection and date-based availability search. The staff workspace is available at `/staff` after authentication. Use
-**Staff sign in** with an account assigned to a hotel.
+For example, open `/hotels/7?checkIn=2030-07-10&checkOut=2030-07-13` with a valid hotel ID and future dates. **Change dates** returns to the homepage with the selected hotel and dates filled in.
 
-- **Dashboard** (`/staff`) loads room inventory and active reservation counts from the backend for the selected hotel ID.
-- **New reservation** (`/reception`) checks availability and books a room for an existing guest.
-- **Reservations** (`/reception/reservations`) lists and cancels bookings for the assigned hotel.
-- **Room inventory** (`/rooms`) shows room numbers, types and nightly prices, and supports adding rooms.
+## Staff workspace
 
-The hotel ID is carried in the workspace links. The backend checks hotel membership on every protected request. The guest homepage allows visitors to select a hotel and check room availability for their stay dates. `/booking` remains an alias. Guest sign-in is at `/login`, and staff sign-in is at `/staff/login`.
+Sign in at `/staff/login` and enter the ID of an assigned hotel. Staff links carry the hotel ID between screens. The API checks membership on each staff operation, including requests from platform administrators.
 
-## Guest room selection
+| Route | What staff can do |
+| --- | --- |
+| `/staff` | See room count, distinct legacy room types, non-cancelled reservation count and a five-booking preview. |
+| `/reception` | Check dates, select an available room and book it for an existing guest by guest ID. |
+| `/reception/reservations` | Page through bookings, view guest and room details, and confirm cancellation. |
+| `/rooms` | View room numbers, types and nightly prices, and add rooms to the selected hotel. |
 
-For a selected hotel and stay date range, the public booking page groups available rooms by the existing room type and exact nightly price. It displays the number of available rooms and the total stay price. A selected offer reserves one physical room through the existing reservation API. If another guest books that room first, the application refreshes availability before the guest can retry.
+The dashboard counts non-cancelled bookings across dates. Use the availability search to check a particular stay. Reception removes a conflicting room from its current results, so run the check again to see fresh availability.
 
-Custom room categories, occupancy limits and rate plans are planned domain model extensions.
+### Room configuration and the V8 backend
 
-## Reception workflow
+The backend now stores hotel-specific categories, occupancy limits, bed types and bed quantities. Staff can replace a room's bed layout through the [bed configuration API](https://github.com/igor-trifunovic/Hotel-Management-System-Backend#replace-the-beds-in-a-room). Editing beds is currently an API-only operation.
 
-Sign in with an account assigned to the hotel and open **Reception**. Enter the
-hotel ID and stay dates, select an available room, then enter an existing guest
-ID and book the room. A booking conflict removes the affected room from the
-current results. Run the availability check again to refresh the list.
+The inventory form still accepts `SINGLE_BED` or `DOUBLE_BED` and a nightly price. The guest website groups offers by these legacy values and the exact nightly price. The guest search currently accepts hotel and dates. Adult and child counts, bed layouts and custom categories are the next steps for the booking UI.
 
-Open **Hotel reservations** from Reception to view a hotel's bookings, including
-the guest, room, dates, total and status. Enter the hotel ID to load its list,
-then use **Previous** and **Next** to change pages.
+## Run locally
 
-This workflow uses the staff inventory and booking endpoints from HMS-04 through
-HMS-11. An account's hotel assignments are managed in the backend.
-
-## Features
-
-- **Hotel search** — by hotel name or city, with debounced autocomplete suggestions
-- **Date-aware availability** — date-specific room offers come from the availability API.
-- **Result cards** — nightly price, nights and trip total, and an availability badge
-  that warns when only a few rooms are left
-- **Reservations** — signed-in users can book a room and review their bookings
-- **Authentication** — registration, login, and a complete password-reset flow
-  (request link → set new password), using a JWT held client-side
-- **Protected routes** — `/reservations` redirects to login without a token
-
-## Tech stack
-
-| Area | Choice |
-|---|---|
-| UI | React 19 |
-| Routing | React Router 7 |
-| Build | Vite 8 |
-| Tests | Vitest + React Testing Library (jsdom) |
-| Linting | ESLint 9 (flat config) |
-| Styling | Plain CSS |
-| Backend | Spring Boot REST API (separate repository) |
-
-## Architecture
-
-Every HTTP call goes through one wrapper, so response checking, auth headers and
-request cancellation live in a single place instead of being repeated per component:
-
-```
-token.ts → api.ts → AuthService · HotelService · ReservationService · ReceptionService → components
-```
-
-- **`token.ts`** — the only module that touches the stored JWT
-- **`api.ts`** — `apiFetch()`: attaches the bearer token when a call needs auth,
-  throws a typed `ApiError` carrying the status and the server's message on non-2xx,
-  clears the token and emits `auth:unauthorized` on a 401, and forwards an
-  `AbortSignal` so effects can cancel in-flight requests
-- **`*Service.js` and `*Service.ts`** — one module per domain, each a thin set of named endpoint functions
-
-## Getting started
-
-### Prerequisites
-
-- Node.js `^20.19.0` or `>=22.12.0` (required by Vite 8)
-- The backend API running and reachable (defaults to `http://localhost:8080`)
-
-### Install and run
+Use Node.js 24 to match [the CI workflow](.github/workflows/ci.yml). Start the [backend](https://github.com/igor-trifunovic/Hotel-Management-System-Backend#local-setup) and run these commands from the frontend root:
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-The dev server serves on <http://localhost:3000>. The port is pinned in
-`vite.config.js` rather than using Vite's default 5173, so that the backend's CORS
-configuration does not need to change.
+Open <http://localhost:3000>. The API defaults to `http://localhost:8080`. For a different backend port, create `.env.local` in the frontend root and restart Vite:
 
-### Configuration
-
-The API base URL is read from `VITE_API_URL`, falling back to
-`http://localhost:8080` when unset:
-
-```bash
-cp .env.example .env.local
+```dotenv
+VITE_API_URL=http://localhost:8081
 ```
 
-Only variables prefixed `VITE_` are exposed to the client.
+Use the server origin without a trailing slash. The service modules already include `/api`. Values prefixed with `VITE_` are visible to the browser. Keep passwords, JWT signing keys and mail credentials on the server.
 
-## Scripts
+If port 3000 is occupied, use `npm run dev -- --port 3001 --strictPort` and set both `app.cors.allowed.origins` and `app.frontend.url` to `http://localhost:3001` in the backend configuration. Restart the backend so the browser origin and password-reset links match.
+
+### Try both workflows locally
+
+- **Guest:** use a hotel with an existing room, sign in, choose future dates and reserve. Check the result in My Reservations.
+- **Reception:** use an account linked to that hotel in `hotel_staff`. Open the reservation list for the same hotel. Find the booking, cancel it and repeat the guest availability search for those dates.
+- **Access check:** request another hotel where the account has no membership. The staff request should return `403`. The backend README explains how to set up [local accounts and staff access](https://github.com/igor-trifunovic/Hotel-Management-System-Backend#local-accounts-and-staff-access).
+
+## How the client talks to the API
+
+[App.jsx](src/App.jsx) separates public navigation from protected hotel operations. The project uses React 19, React Router 7, Vite 8, CSS and a mix of JavaScript and TypeScript.
+
+| Module | Responsibility |
+| --- | --- |
+| [token.ts](src/services/token.ts) | Save, read and remove the JWT in local storage. |
+| [api.ts](src/services/api.ts) | Set request headers, attach the bearer token for authenticated calls, handle errors and forward abort signals. A 401 clears the token and emits `auth:unauthorized`. |
+| [HotelService.js](src/services/HotelService.js) | Load hotels, suggestions, search results, inventory and availability. |
+| [HotelDetails.jsx](src/pages/HotelDetails.jsx) | Group room offers, compute the displayed total and refresh after a booking or conflict. |
+| [ReservationService.js](src/services/ReservationService.js) | Send a guest booking and retrieve the user's reservations. |
+| [StaffRoomService.ts](src/services/StaffRoomService.ts) | Read and create inventory for a hotel. |
+| [ReceptionService.ts](src/services/ReceptionService.ts) | Check staff access, request availability and manage reception bookings. |
+
+**API field names matter.** The inventory response uses `id` and `roomPrice`. Date-specific availability uses `roomId` and `price`. Availability receives `checkIn` and `checkOut` as query parameters. The reservation body uses `checkInDate` and `checkOutDate`.
+
+```json
+{
+  "roomId": 15,
+  "checkInDate": "2030-07-10",
+  "checkOutDate": "2030-07-13"
+}
+```
+
+The server calculates the final price. Reception adds `guestId` to this payload and sends it to the hotel-scoped reservations endpoint. See the [backend REST reference](https://github.com/igor-trifunovic/Hotel-Management-System-Backend#rest-endpoints) for methods and permissions.
+
+## Tests and build
 
 | Command | Purpose |
-|---|---|
-| `npm run dev` | Development server with hot module replacement |
-| `npm run build` | Production bundle into `dist/` |
-| `npm run preview` | Serve the built bundle locally |
-| `npm run lint` | Lint with ESLint |
-| `npm run lint:fix` | Lint and apply autofixes |
-| `npm run typecheck` | Type-check without emitting output |
-| `npm test` | Vitest in watch mode |
-| `npm run test:run` | Vitest once, for CI |
+| --- | --- |
+| `npm run dev` | Start Vite with hot reload. |
+| `npm run lint` / `npm run lint:fix` | Run ESLint or apply automatic fixes. |
+| `npm run typecheck` | Check TypeScript without generating output. |
+| `npm run test:run` | Run Vitest once, as in CI. |
+| `npm test` | Run tests in watch mode. |
+| `npm run build` | Build the production bundle in `dist/`. |
+| `npm run preview` | Serve the built bundle locally. |
 
-## API endpoints consumed
-
-| Method | Endpoint | Auth |
-|---|---|---|
-| `GET` | `/api/hotels` | — |
-| `GET` | `/api/hotels/{id}` | — |
-| `GET` | `/api/hotels/suggestions?query=` | — |
-| `GET` | `/api/search?query=&checkIn=&checkOut=` | — |
-| `GET` | `/api/rooms?hotelId=` | — |
-| `GET` | `/api/availability?hotelId=&checkIn=&checkOut=` | — |
-| `POST` | `/api/auth/register` | — |
-| `POST` | `/api/auth/login` | — |
-| `POST` | `/api/auth/forgot-password` | — |
-| `POST` | `/api/auth/reset-password` | — |
-| `GET` | `/api/reservations/me` | Bearer |
-| `POST` | `/api/reservations` | Bearer |
-| `GET` | `/api/staff/rooms?hotelId=` | Staff membership |
-| `POST` | `/api/staff/rooms` | Staff membership |
-| `GET` / `POST` | `/api/staff/hotels/{hotelId}/reservations` | Staff membership |
-| `DELETE` | `/api/staff/hotels/{hotelId}/reservations/{reservationId}` | Staff membership |
-
-## Project structure
-
-```
-index.html           Vite entry document
-vite.config.js       Build, dev server and Vitest config
-eslint.config.js     Lint rules (flat config)
-src/
-├── main.jsx         React root
-├── App.jsx          Route definitions
-├── components/      Navbar, SearchForm, HotelCard
-├── pages/           One component per route
-├── services/        API wrapper and per-domain endpoint modules
-├── utils/           Currency and date-range formatting
-└── assets/          Bundled images
-```
-
-## Known limitations
-
-- **Guest session handling.** The staff workspace redirects to staff sign-in on HTTP 401. Guest pages still need centralized session handling.
-- **No 404 route.** Unmatched paths render the navbar over an empty page.
-- **TypeScript migration is in progress.** The API wrapper and reception pages use TypeScript; other pages still use JSX.
+The test suite uses React Testing Library and jsdom. It covers public and protected routes, offer grouping and booking conflicts, reservation history, staff inventory, the dashboard and reception workflows. To focus on guest offers, run `npm run test:run -- src/pages/HotelDetails.test.jsx`.
 
 ## Roadmap
 
-- Guest occupancy, room types, rates and offers.
-- Front desk arrivals, departures, room calendar and stay lifecycle.
-- Housekeeping, payments, folios, management reports and audit history.
+The next booking screen should show occupancy limits and bed layouts alongside hotel-defined categories. Planned staff features include a bed editor, arrivals and departures, a room calendar and housekeeping tasks. Rate plans, guest folios, payments and reporting are later milestones.
