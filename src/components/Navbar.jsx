@@ -16,7 +16,6 @@ function Navbar() {
         <Link to="/">Find your stay</Link>
       </div>
       <div className="navbar-links">
-        <Link to="/">Book a stay</Link>
         {loggedIn ? (
           <>
             <Link to="/reservations">My Reservations</Link>

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 import { afterEach, expect, test, vi } from "vitest";
 import RoomInventory from "./RoomInventory";
 import { saveToken } from "../services/token";
@@ -22,7 +22,13 @@ test("loads assigned hotel rooms, creates a room and refreshes the inventory", a
     .mockResolvedValueOnce(json(newRoom, 201))
     .mockResolvedValueOnce(json([room, newRoom]));
   vi.stubGlobal("fetch", fetchMock);
-  render(<MemoryRouter initialEntries={["/rooms?hotelId=7"]}><RoomInventory /></MemoryRouter>);
+  render(<MemoryRouter initialEntries={["/rooms?hotelId=7"]}>
+    <Routes>
+      <Route element={<Outlet context={{ manager: true }} />}>
+        <Route path="/rooms" element={<RoomInventory />} />
+      </Route>
+    </Routes>
+  </MemoryRouter>);
 
   expect(await screen.findByRole("rowheader", { name: "101" })).toBeInTheDocument();
   const form = screen.getByRole("form", { name: "Add room" });
@@ -45,7 +51,13 @@ test("does not display the add-room form without hotel membership", async () => 
   saveToken("staff-session");
   const fetchMock = vi.fn().mockResolvedValueOnce(json({}, 403));
   vi.stubGlobal("fetch", fetchMock);
-  render(<MemoryRouter initialEntries={["/rooms?hotelId=7"]}><RoomInventory /></MemoryRouter>);
+  render(<MemoryRouter initialEntries={["/rooms?hotelId=7"]}>
+    <Routes>
+      <Route element={<Outlet context={{ manager: true }} />}>
+        <Route path="/rooms" element={<RoomInventory />} />
+      </Route>
+    </Routes>
+  </MemoryRouter>);
   expect(await screen.findByRole("alert")).toHaveTextContent("You do not have staff access");
   expect(screen.queryByRole("form", { name: "Add room" })).not.toBeInTheDocument();
 });

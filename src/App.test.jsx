@@ -40,12 +40,14 @@ test("directs signed-out staff to their separate sign in", async () => {
   expect(window.location.pathname).toBe("/staff/login");
 });
 
-test("opens the dashboard for an authenticated session", () => {
+test("opens the dashboard for an authenticated session", async () => {
   window.history.replaceState({}, "", "/staff");
   saveToken("staff-session");
+  vi.mocked(window.fetch).mockResolvedValueOnce(Response.json({ role: "RECEPTIONIST", hotelIds: [7] }));
   render(<App />);
-  expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
   const navigation = screen.getByRole("navigation", { name: "Hotel operations" });
+  expect(within(navigation).queryByRole("link", { name: "Hotel management" })).toBeNull();
   expect(within(navigation).getByRole("link", { name: "Reservations" }))
     .toHaveAttribute("href", "/reception/reservations");
   expect(within(navigation).getByRole("link", { name: "Room inventory" }))
@@ -100,4 +102,31 @@ test("links the landing page to the collection and individual hotels", async () 
   expect(screen.getByRole("link", { name: "Discover our hotels" })).toHaveAttribute("href", "#our-hotels");
   expect(await screen.findByRole("link", { name: "Explore Mountain Hotel" })).toHaveAttribute("href", "/hotels/2");
   expect(screen.getAllByRole("article")).toHaveLength(2);
+});
+
+test("denies a guest access to the staff workspace", async () => {
+  window.history.replaceState({}, "", "/staff");
+  saveToken("guest-session");
+  vi.mocked(window.fetch).mockResolvedValueOnce(Response.json({}, { status: 403 }));
+  render(<App />);
+  expect(await screen.findByRole("alert")).toHaveTextContent("no staff assignment");
+  expect(screen.queryByRole("navigation", { name: "Hotel operations" })).toBeNull();
+});
+
+test("shows account administration for an assigned manager", async () => {
+  window.history.replaceState({}, "", "/management?hotelId=7");
+  saveToken("manager-session");
+  vi.mocked(window.fetch)
+    .mockResolvedValueOnce(Response.json({ role: "MANAGER", hotelIds: [7] }))
+    .mockResolvedValueOnce(Response.json([
+      { id: 1, name: "Self", email: "self@example.com", role: "MANAGER", disabled: false, editable: false },
+      { id: 2, name: "Desk", email: "desk@example.com", role: "RECEPTIONIST", disabled: false, editable: true },
+    ]))
+    .mockResolvedValueOnce(Response.json({
+      rooms: 10, bookedTonight: 6, arrivals: 2, departures: 3, monthlyBookingValue: 400,
+    }));
+  render(<App />);
+  expect(await screen.findByRole("button", { name: "Edit desk@example.com" })).toBeEnabled();
+  expect(screen.queryByRole("button", { name: "Edit self@example.com" })).toBeNull();
+  expect(screen.getByText("6 / 10")).toBeInTheDocument();
 });
