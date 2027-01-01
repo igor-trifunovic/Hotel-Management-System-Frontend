@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useOutletContext, useSearchParams } from "react-router-dom";
 import HotelScopeForm from "../components/HotelScopeForm";
 import { ApiError, isAbortError } from "../services/api";
 import { createStaffRoom, getStaffInventory, type StaffRoom } from "../services/StaffRoomService";
@@ -11,6 +11,7 @@ const currency = new Intl.NumberFormat("en", { style: "currency", currency: "EUR
 const roomTypes: Record<RoomType, string> = { SINGLE_BED: "Single bed", DOUBLE_BED: "Double bed" };
 
 export default function RoomInventory() {
+  const { manager } = useOutletContext<{ manager: boolean }>();
   const [params, setParams] = useSearchParams();
   const hotelId = parseHotelId(params.get("hotelId"));
   const [revision, setRevision] = useState(0);
@@ -117,6 +118,7 @@ export default function RoomInventory() {
               </div>
             )}
           </section>
+          {manager && (
           <section className="ops-panel">
             <div className="ops-section-heading"><h2>Add room</h2></div>
             <form onSubmit={addRoom} aria-label="Add room">
@@ -140,6 +142,7 @@ export default function RoomInventory() {
               </fieldset>
             </form>
           </section>
+          )}
         </>
       )}
     </main>

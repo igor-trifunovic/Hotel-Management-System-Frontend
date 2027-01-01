@@ -1,6 +1,7 @@
 import { BrowserRouter, Outlet, Route, Routes } from "react-router-dom";
 import Navbar from "./components/Navbar";
-import OperationsLayout from "./components/OperationsLayout";
+import StaffGate from "./components/StaffGate";
+import Management from "./pages/Management";
 import HomePage from "./pages/HomePage";
 import Dashboard from "./pages/Dashboard";
 import RoomInventory from "./pages/RoomInventory";
@@ -33,11 +34,12 @@ function App() {
     <ToastProvider>
       <BrowserRouter>
         <Routes>
-          <Route element={<ProtectedRoute><OperationsLayout /></ProtectedRoute>}>
+          <Route element={<ProtectedRoute><StaffGate /></ProtectedRoute>}>
             <Route path="staff" element={<Dashboard />} />
             <Route path="reception" element={<Reception />} />
             <Route path="reception/reservations" element={<ReceptionReservations />} />
             <Route path="rooms" element={<RoomInventory />} />
+            <Route path="management" element={<Management />} />
           </Route>
           <Route element={<PublicLayout />}>
             <Route index element={<HomePage />} />

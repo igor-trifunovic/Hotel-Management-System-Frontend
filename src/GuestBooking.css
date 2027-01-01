@@ -212,7 +212,27 @@
 .guest-search button:enabled:hover { background: #19382e; }
 .guest-search button:disabled { background: #596e65; cursor: default; }
 .guest-search [role="alert"] { grid-column: 1 / -1; color: #a23821; }
+@keyframes stay-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes stay-rise-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  html:has(.guest-home) { scroll-behavior: smooth; }
+
+  .stay-hero { animation: stay-fade-in 450ms ease-out; }
+  .stay-hero .stay-kicker { animation: stay-rise-in 450ms 80ms ease-out backwards; }
+  .stay-hero h1 { animation: stay-rise-in 550ms 150ms ease-out backwards; }
+  .stay-hero a { animation: stay-rise-in 450ms 270ms ease-out backwards; }
+  .stay-hero a:focus-visible { animation: none; }
+  .stay-hero a span { transition: transform 200ms ease; }
+  .stay-hero a:hover span { transform: translateY(3px); }
+
   .guest-property-photo img { transition: transform .45s ease; }
   .guest-property a:hover img { transform: scale(1.045); }
 }
